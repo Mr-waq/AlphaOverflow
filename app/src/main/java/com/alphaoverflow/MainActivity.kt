@@ -27,8 +27,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DashboardScreen() {
-    var engineState by remember { mutableStateOf("IDLE") }
-    var nativeTestResult by remember { mutableStateOf("لم يتم الاختبار بعد") }
+    var testResult by remember { mutableStateOf("لم يتم اختبار الخوارزمية بعد") }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -36,28 +35,49 @@ fun DashboardScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(text = "AlphaOverflow", fontSize = 32.sp)
-        Text(text = "Phase 2 - Native C++ Test")
+        Text(text = "Phase 3 - Color Detection Test")
         Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(text = "Engine state: $engineState")
-        
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { engineState = "RUNNING" }) { Text("Start") }
-            Button(onClick = { engineState = "PAUSED" }) { Text("Pause") }
-            Button(onClick = { engineState = "IDLE" }) { Text("Stop") }
+
+        Button(onClick = {
+            val width = 100
+            val height = 100
+            val pixels = ByteArray(width * height * 4)
+
+            // صنع صورة: خلفية سوداء
+            for (i in 0 until width * height) {
+                pixels[i * 4] = 0     // R
+                pixels[i * 4 + 1] = 0 // G
+                pixels[i * 4 + 2] = 0 // B
+                pixels[i * 4 + 3] = 255.toByte() // Alpha
+            }
+
+            // رسم مربع أحمر في المنتصف (من 30 إلى 70)
+            for (y in 30 until 70) {
+                for (x in 30 until 70) {
+                    val index = (y * width + x) * 4
+                    pixels[index] = 255.toByte()     // R
+                    pixels[index + 1] = 0            // G
+                    pixels[index + 2] = 0            // B
+                    pixels[index + 3] = 255.toByte() // Alpha
+                }
+            }
+
+            // استدعاء دالة C++ لفحص اللون الأحمر (Hue = 0)
+            val result = NativeBridge.detectColor(pixels, width, height, 0, 10)
+
+            if (result.isEmpty()) {
+                testResult = "لم يتم العثور على اللون!"
+            } else {
+                val centerX = (result[0] + result[2]) / 2
+                val centerY = (result[1] + result[3]) / 2
+                testResult = "تم العثور على اللون!\n" +
+                             "Bounding Box: (${result[0]}, ${result[1]}) إلى (${result[2]}, ${result[3]})\n" +
+                             "المركز: ($centerX, $centerY)"
+            }
+        }) {
+            Text("Test Color Detection")
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // زر اختبار C++
-        Button(onClick = {
-            val status = NativeBridge.getEngineStatus()
-            val sum = NativeBridge.addNumbers(10, 20)
-            nativeTestResult = "$status | 10 + 20 = $sum"
-        }) {
-            Text("Test C++ Engine")
-        }
-        
-        Text(text = nativeTestResult)
+        Text(text = testResult, fontSize = 16.sp)
     }
 }

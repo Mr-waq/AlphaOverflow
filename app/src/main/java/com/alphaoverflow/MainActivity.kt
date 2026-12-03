@@ -1,16 +1,25 @@
 package com.alphaoverflow
 
+import android.app.Activity
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alphaoverflow.nativebridge.NativeBridge
+import com.alphaoverflow.services.OverlayService
+import com.alphaoverflow.services.ScreenCaptureService
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,7 +36,22 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DashboardScreen() {
-    var testResult by remember { mutableStateOf("لم يتم اختبار الخوارزمية بعد") }
+    val context = LocalContext.current
+    var isTracking by remember { mutableStateOf(false) }
+
+    // طلب صلاحية التقاط الشاشة
+    val captureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val intent = Intent(context, ScreenCaptureService::class.java).apply {
+                putExtra("RESULT_CODE", result.resultCode)
+                putExtra("DATA_INTENT", result.data)
+            }
+            context.startForegroundService(intent)
+            isTracking = true
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -35,49 +59,35 @@ fun DashboardScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(text = "AlphaOverflow", fontSize = 32.sp)
-        Text(text = "Phase 3 - Color Detection Test")
-        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = if (isTracking) "الحالة: يعمل ويلتقط الشاشة" else "الحالة: متوقف", fontSize = 18.sp)
 
+        // زر تشغيل الأوفرلاي
         Button(onClick = {
-            val width = 100
-            val height = 100
-            val pixels = ByteArray(width * height * 4)
-
-            // صنع صورة: خلفية سوداء
-            for (i in 0 until width * height) {
-                pixels[i * 4] = 0.toByte()     // R
-                pixels[i * 4 + 1] = 0.toByte() // G
-                pixels[i * 4 + 2] = 0.toByte() // B
-                pixels[i * 4 + 3] = 255.toByte() // Alpha
-            }
-
-            // رسم مربع أحمر في المنتصف (من 30 إلى 70)
-            for (y in 30 until 70) {
-                for (x in 30 until 70) {
-                    val index = (y * width + x) * 4
-                    pixels[index] = 255.toByte()     // R
-                    pixels[index + 1] = 0.toByte()   // G
-                    pixels[index + 2] = 0.toByte()   // B
-                    pixels[index + 3] = 255.toByte() // Alpha
-                }
-            }
-
-            // استدعاء دالة C++ لفحص اللون الأحمر (Hue = 0)
-            val result = NativeBridge.detectColor(pixels, width, height, 0, 10)
-
-            if (result.isEmpty()) {
-                testResult = "لم يتم العثور على اللون!"
+            if (!Settings.canDrawOverlays(context)) {
+                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                context.startActivity(intent)
             } else {
-                val centerX = (result[0] + result[2]) / 2
-                val centerY = (result[1] + result[3]) / 2
-                testResult = "تم العثور على اللون!\n" +
-                             "Bounding Box: (${result[0]}, ${result[1]}) إلى (${result[2]}, ${result[3]})\n" +
-                             "المركز: ($centerX, $centerY)"
+                context.startService(Intent(context, OverlayService::class.java))
             }
         }) {
-            Text("Test Color Detection")
+            Text("1. تفعيل طبقة الرسم (Overlay)")
         }
 
-        Text(text = testResult, fontSize = 16.sp)
+        // زر تشغيل التقاط الشاشة
+        Button(onClick = {
+            val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
+            captureLauncher.launch(projectionManager.createScreenCaptureIntent())
+        }) {
+            Text("2. بدء التقاط الشاشة")
+        }
+
+        // زر إيقاف
+        Button(onClick = {
+            context.stopService(Intent(context, ScreenCaptureService::class.java))
+            context.stopService(Intent(context, OverlayService::class.java))
+            isTracking = false
+        }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+            Text("إيقاف نهائي")
+        }
     }
 }

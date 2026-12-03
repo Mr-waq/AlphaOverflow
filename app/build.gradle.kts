@@ -7,14 +7,14 @@ plugins {
 android {
     namespace = "com.alphaoverflow"
     compileSdk = 35
-    ndkVersion = "27.0.12077973" // أضفنا هذا السطر لدعم C++
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.alphaoverflow"
         minSdk = 29
         targetSdk = 34
         versionCode = 1
-        versionName = "0.2.0" // تحديث الإصدار
+        versionName = "1.0.0"
 
         externalNativeBuild {
             cmake {
@@ -40,7 +40,6 @@ android {
         compose = true
     }
     
-    // أضفنا هذا القسم عشان Gradle يتعرف على CMake
     externalNativeBuild {
         cmake {
             path = file("CMakeLists.txt")
@@ -56,5 +55,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-service:2.8.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

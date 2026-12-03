@@ -15,7 +15,6 @@ Java_com_alphaoverflow_nativebridge_NativeBridge_detectColor(
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            // حساب مكان البكسل بدقة حسب rowStride
             int index = (y * rowStride) + (x * 4);
             if (index + 3 >= env->GetArrayLength(rgbaBuffer)) continue;
 
@@ -32,7 +31,7 @@ Java_com_alphaoverflow_nativebridge_NativeBridge_detectColor(
             
             float saturation = (max_val == 0.0f) ? 0.0f : (delta / max_val);
 
-            // تجاهل الأسود والألوان الباهتة
+            // تجاهل الأسود والباهت
             if (saturation < 0.5f || max_val < 0.2f) continue; 
 
             float hue = 0.0f;
@@ -59,6 +58,12 @@ Java_com_alphaoverflow_nativebridge_NativeBridge_detectColor(
     env->ReleaseByteArrayElements(rgbaBuffer, bufferPtr, JNI_ABORT);
 
     if (!found) return env->NewIntArray(0);
+
+    // فلتر المساحة: إذا كان المربع صغير جداً (أقل من 2000 بكسل) تجاهله
+    int area = (maxX - minX) * (maxY - minY);
+    if (area < 2000) {
+        return env->NewIntArray(0);
+    }
 
     jintArray result = env->NewIntArray(4);
     jint fill[4] = {minX, minY, maxX, maxY};

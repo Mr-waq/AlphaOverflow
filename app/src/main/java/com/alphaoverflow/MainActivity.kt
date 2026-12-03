@@ -45,9 +45,9 @@ fun DashboardScreen() {
 
             // صنع صورة: خلفية سوداء
             for (i in 0 until width * height) {
-                pixels[i * 4] = 0     // R
-                pixels[i * 4 + 1] = 0 // G
-                pixels[i * 4 + 2] = 0 // B
+                pixels[i * 4] = 0.toByte()     // R
+                pixels[i * 4 + 1] = 0.toByte() // G
+                pixels[i * 4 + 2] = 0.toByte() // B
                 pixels[i * 4 + 3] = 255.toByte() // Alpha
             }
 
@@ -56,8 +56,8 @@ fun DashboardScreen() {
                 for (x in 30 until 70) {
                     val index = (y * width + x) * 4
                     pixels[index] = 255.toByte()     // R
-                    pixels[index + 1] = 0            // G
-                    pixels[index + 2] = 0            // B
+                    pixels[index + 1] = 0.toByte()   // G
+                    pixels[index + 2] = 0.toByte()   // B
                     pixels[index + 3] = 255.toByte() // Alpha
                 }
             }

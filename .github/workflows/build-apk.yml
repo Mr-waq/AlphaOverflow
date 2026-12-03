@@ -12,12 +12,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify project structure
+      - name: Debug Project Structure
         run: |
-          echo "--- Root contents ---"
+          echo "--- Root ---"
           ls -la
-          echo "--- App contents ---"
-          ls -la app/ || echo "App folder not found!"
+          echo "--- app/ ---"
+          ls -la app/
+          echo "--- app/build.gradle.kts (if exists) ---"
+          cat app/build.gradle.kts || echo "FILE app/build.gradle.kts NOT FOUND!"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

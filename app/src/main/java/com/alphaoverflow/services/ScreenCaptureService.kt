@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import com.alphaoverflow.MainActivity
 import com.alphaoverflow.core.TrackingState
 import com.alphaoverflow.nativebridge.NativeBridge
 
@@ -25,6 +24,7 @@ class ScreenCaptureService : Service() {
     private var imageReader: ImageReader? = null
     private var handlerThread: HandlerThread? = null
     private var backgroundHandler: Handler? = null
+    private var isProcessing = false // حماية المعالج من التعليق
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) return START_NOT_STICKY
@@ -78,13 +78,20 @@ class ScreenCaptureService : Service() {
 
         imageReader?.setOnImageAvailableListener({ reader ->
             val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+            
+            // إذا كان المعالج لسا يشتغل على الفريم السابق، ارمي هذا الفريم فوراً
+            if (isProcessing) {
+                image.close()
+                return@setOnImageAvailableListener
+            }
+
+            isProcessing = true
+
             try {
                 val planes = image.planes
                 val buffer = planes[0].buffer
                 val rowStride = planes[0].rowStride
-                val pixelStride = planes[0].pixelStride
 
-                // تحويل الـ Buffer إلى ByteArray
                 val bytes = ByteArray(buffer.remaining())
                 buffer.get(bytes)
 
@@ -100,6 +107,7 @@ class ScreenCaptureService : Service() {
                 e.printStackTrace()
             } finally {
                 image.close()
+                isProcessing = false // انتهينا، جاهزين للفريم اللي بعده
             }
         }, backgroundHandler)
     }

@@ -5,7 +5,6 @@ object NativeBridge {
         System.loadLibrary("native-lib")
     }
 
-    // استدعاء دوال C++
     external fun getEngineStatus(): String
-    external fun addNumbers(a: Int, b: Int): Int
+    external fun detectColor(rgbaBuffer: ByteArray, width: Int, height: Int, targetHue: Int, hueTolerance: Int): IntArray
 }
